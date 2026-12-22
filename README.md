@@ -57,8 +57,7 @@ Publication requires every lane and the base support library to succeed, and
 requires byte-identical Java/JNI bindings across all engines. Failed or partial
 matrices cannot replace the release catalog.
 
-Like [kernel-patches](https://github.com/X4BNet/kernel-patches), the workflow
-maintains a rolling [`latest` release](https://github.com/X4BNet/android-boostssh-kubernetes/releases/tag/latest).
+The workflow maintains a rolling [`latest` release](https://github.com/X4BNet/android-boostssh-kubernetes/releases/tag/latest).
 It also creates immutable `build-<source-commit>` snapshots so app builds can pin
 exact URLs and SHA-256 checksums. The rolling catalog references its immutable
 snapshot; assets are staged before replacing that catalog. Only obsolete engine
