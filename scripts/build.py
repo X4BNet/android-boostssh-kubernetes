@@ -197,7 +197,7 @@ def main():
         tests = [name for source in target.glob('*_test.go') for name in re.findall(r'^func (Test\w+)\(t \*testing.T\)',source.read_text(),re.M) if not name.startswith('TestLive')]
         run('go','test','-count=1','-timeout=10m','-tags='+TAGS,'-run=^('+'|'.join(tests)+ '|TestServerVersion.*)$','./...',cwd=target,env=env)
         if entry(args.minor).get('helmCompatibility'):
-            run('go','test','-tags='+TAGS,'-run=^TestBoostSSHDeleteWithResultDelegates$','helm.sh/helm/v4/pkg/action',cwd=target,env=env)
+            run('go','test','-mod=mod','-tags='+TAGS,'-run=^TestBoostSSHDeleteWithResultDelegates$','helm.sh/helm/v4/pkg/action',cwd=target,env=env)
         return
     output = args.output.resolve();output.mkdir(parents=True,exist_ok=True)
     aar = WORK/('support.aar' if args.support else 'engine'+entry(args.minor)['id']+'.aar')

@@ -72,7 +72,7 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
       - name: Install the pinned Android NDK
-        run: sdkmanager 'platforms;android-36' 'ndk;30.0.16138531'
+        run: sdkmanager --channel=3 'platforms;android-36' 'ndk;30.0.16138531'
       - name: Build the OpenSSL 3.5.10 host interoperability fixture
         run: bash scripts/openssl-host.sh
       - name: Test this client with the OpenSSL 3.5 backend
