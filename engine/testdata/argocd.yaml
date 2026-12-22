@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: boostssh-review
+  namespace: argocd
+spec:
+  sourceRepos: ['http://192.168.1.127:18080/cgi-bin/git/fixture.git']
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: boostssh-review
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: boostssh-review
+  namespace: argocd
+spec:
+  project: boostssh-review
+  source:
+    repoURL: http://192.168.1.127:18080/cgi-bin/git/fixture.git
+    targetRevision: main
+    path: .
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: boostssh-review

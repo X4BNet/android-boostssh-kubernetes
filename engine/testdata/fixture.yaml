@@ -1,0 +1,182 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: terminal-fixture
+  namespace: boostssh-review
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: terminal-fixture}
+  template:
+    metadata:
+      labels: {app: terminal-fixture}
+    spec:
+      containers:
+        - name: shell
+          image: busybox:1.37.0
+          # Exec TTY shells can outlive a disconnected client; bound idle fixture sessions.
+          env: [{name: TMOUT, value: "300"}]
+          command: [sh, -c]
+          args: ['mkdir -p /www; echo BoostSSH-forward-ok > /www/index.html; httpd -p 8080 -h /www; while true; do echo "fixture shell $(date)"; sleep 5; done']
+          ports: [{containerPort: 8080, name: http}]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+        - name: sidecar
+          image: busybox:1.37.0
+          env: [{name: TMOUT, value: "300"}]
+          command: [sh, -c, 'while true; do echo "fixture sidecar $(date)"; sleep 5; done']
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: terminal-fixture
+  namespace: boostssh-review
+spec:
+  selector: {app: terminal-fixture}
+  ports: [{port: 80, targetPort: http}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: terminal-fixture
+  namespace: boostssh-review
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: terminal-fixture}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: failing-fixture
+  namespace: boostssh-review
+spec:
+  containers:
+    - name: failure
+      image: busybox:1.37.0
+      command: [sh, -c, 'echo intentional-fixture-failure; exit 1']
+      resources:
+        requests: {cpu: 5m, memory: 4Mi}
+        limits: {cpu: 50m, memory: 16Mi}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: reader
+  namespace: boostssh-review
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reader
+  namespace: boostssh-review
+rules:
+  - apiGroups: ['']
+    resources: [pods, pods/log, services, events]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: reader
+  namespace: boostssh-review
+subjects:
+  - kind: ServiceAccount
+    name: reader
+    namespace: boostssh-review
+roleRef:
+  kind: Role
+  name: reader
+  apiGroup: rbac.authorization.k8s.io
+---
+# Keep the real debug image resident on schedulable fixture nodes. Downloading
+# its 200+ MB layers belongs to bootstrap, not the UI's 30-second attach gate.
+# The drain worker's custom NoSchedule taint excludes it just as it excludes
+# the ordinary target pods used by the debug test.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: debug-image-fixture
+  namespace: boostssh-other
+  labels: {boostssh.fixture: automated-tests}
+spec:
+  selector:
+    matchLabels: {app: debug-image-fixture}
+  template:
+    metadata:
+      labels: {app: debug-image-fixture}
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: debug-image
+          image: nicolaka/netshoot:latest
+          imagePullPolicy: Always
+          command: [sleep, '2147483647']
+          readinessProbe:
+            exec:
+              command: [sh, -ec, 'strace -V >/dev/null 2>&1']
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: health-stateful
+  namespace: boostssh-review
+spec:
+  serviceName: health-stateful
+  replicas: 1
+  selector:
+    matchLabels: {app: health-stateful}
+  template:
+    metadata:
+      labels: {app: health-stateful}
+    spec:
+      containers:
+        - name: shell
+          image: busybox:1.37
+          command: [sh, -c, 'sleep 3600']
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: health-daemon
+  namespace: boostssh-review
+spec:
+  selector:
+    matchLabels: {app: health-daemon}
+  template:
+    metadata:
+      labels: {app: health-daemon}
+    spec:
+      containers:
+        - name: shell
+          image: busybox:1.37
+          command: [sh, -c, 'sleep 3600']
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: samples.review.boostssh.test
+spec:
+  group: review.boostssh.test
+  names: {kind: Sample, plural: samples, singular: sample}
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                message: {type: string}

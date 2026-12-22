@@ -1,0 +1,25 @@
+issuer: https://192.168.1.127:15556/dex
+storage:
+  type: memory
+web:
+  https: 0.0.0.0:5556
+  tlsCert: /fixture/server.pem
+  tlsKey: /fixture/server-key.pem
+expiry:
+  idTokens: 2m
+oauth2:
+  skipApprovalScreen: false
+enablePasswordDB: true
+staticClients:
+  - id: boostssh-review
+    public: true
+    name: BoostSSH disposable review
+    redirectURIs:
+      - com.splitice.boostssh.debug:/oauth2redirect
+      - com.splitice.boostssh:/oauth2redirect
+staticPasswords:
+  - email: review@example.invalid
+    # Public Dex documentation fixture password: password. Never use outside disposable tests.
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+    username: boostssh-review
+    userID: 08a8684b-db88-4b73-90a9-3cd1661f5466

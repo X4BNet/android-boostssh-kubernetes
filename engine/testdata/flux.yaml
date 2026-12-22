@@ -1,0 +1,26 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: boostssh-review
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: http://192.168.1.127:18080/cgi-bin/git/fixture.git
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: boostssh-review
+  namespace: flux-system
+spec:
+  interval: 1m
+  targetNamespace: boostssh-other
+  path: ./
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: boostssh-review
+  timeout: 1m

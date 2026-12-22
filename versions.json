@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "protocol": 1,
+  "supportMinor": "1.37",
+  "openssl": {
+    "series": "3.5",
+    "version": "3.5.10",
+    "library": "libcrypto_boostssh.so"
+  },
+  "engines": [
+    {
+      "minor": "1.35",
+      "id": "135",
+      "module": "kubernetes_engine135",
+      "clientVersion": "1.35.12",
+      "helmVersion": "4.1.4",
+      "helmCompatibility": false,
+      "legacyStreaming": true
+    },
+    {
+      "minor": "1.36",
+      "id": "136",
+      "module": "kubernetes_engine136",
+      "clientVersion": "1.36.8",
+      "helmVersion": "4.2.4",
+      "helmCompatibility": false
+    },
+    {
+      "minor": "1.37",
+      "id": "137",
+      "module": "kubernetes_engine137",
+      "clientVersion": "1.37.4",
+      "helmVersion": "4.3.3",
+      "helmCompatibility": false
+    },
+    {
+      "minor": "1.38",
+      "id": "138",
+      "module": "kubernetes_engine138",
+      "clientVersion": "1.38.0",
+      "helmVersion": "4.3.3",
+      "helmCompatibility": true
+    }
+  ]
+}

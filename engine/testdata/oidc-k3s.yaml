@@ -1,0 +1,6 @@
+kube-apiserver-arg:
+  - oidc-issuer-url=https://192.168.1.127:15556/dex
+  - oidc-client-id=boostssh-review
+  - oidc-ca-file=/etc/rancher/k3s/review-oidc-ca.pem
+  - oidc-username-claim=email
+  - 'oidc-username-prefix=boostssh:'

@@ -1,0 +1,6 @@
+.cache/
+.work/
+artifacts/
+__pycache__/
+*.log
+engine/build/

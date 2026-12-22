@@ -1,0 +1,14 @@
+{
+  "go": "1.27.4",
+  "gomobile": "v0.0.0-20261011034528-197770444867",
+  "ndk": "30.0.16138531",
+  "androidApi": 26,
+  "abis": ["arm64-v8a", "x86_64"],
+  "microsoftGo": "1.27.4-1",
+  "goWindowsArchive": "go1.27.4-20261110.2.windows-amd64.zip",
+  "goWindowsUrl": "https://download.visualstudio.microsoft.com/download/pr/b32709ee-0545-4d3f-913f-bf51b626be52/047873dd94d8bdb8e5298a6f465c1d82/go1.27.4-20261110.2.windows-amd64.zip",
+  "goWindowsSha256": "4f8e74152881060f4f5173c27fb43d1c94287cae305c54548fcccb6e2d9f628f",
+  "goLinuxUrl": "https://download.visualstudio.microsoft.com/download/pr/b32709ee-0545-4d3f-913f-bf51b626be52/33fbba165da669d1cb19d3799e623805/go1.27.4-20261110.2.linux-amd64.tar.gz",
+  "goLinuxSha256": "423eee29e71d3da6b8d59f7fa080ca21f28015857af58f3da5349c264a5f3f2f",
+  "opensslSetupSha256": "6007dd7563cb95cd994a694f63896a2e685e69b0f2987c3ce0695180ad7abf01"
+}

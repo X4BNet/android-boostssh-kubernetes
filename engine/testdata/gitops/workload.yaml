@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitops-review
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gitops-review}
+  template:
+    metadata:
+      labels: {app: gitops-review}
+    spec:
+      containers:
+        - name: shell
+          image: busybox:1.37.0
+          command: [sh, -c, 'echo GitOps-fixture-ready; sleep 86400']
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitops-review
+data:
+  revision: initial

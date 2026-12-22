@@ -1,0 +1,116 @@
+name: Build and publish Kubernetes engines
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '39 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-engine-release
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      engines: ${{ steps.config.outputs.engines }}
+      support: ${{ steps.config.outputs.support }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Validate release tooling and read the supported matrix
+        id: config
+        run: |
+          python -m unittest discover -s tests -v
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          config=json.loads(Path('versions.json').read_text())
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+              print('engines='+json.dumps(config['engines']),file=output)
+              print('support='+config['supportMinor'],file=output)
+          PY
+
+  build:
+    name: Kubernetes ${{ matrix.minor }} / OpenSSL 3.5
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.engines) }}
+    env:
+      GOFLAGS: '-p=2'
+      GOGC: '50'
+      GOMEMLIMIT: 3GiB
+      GODEBUG: fips140=off
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check and reclaim hosted-runner build storage
+        run: |
+          df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+          df -i "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install the pinned Android NDK
+        run: sdkmanager 'platforms;android-36' 'ndk;30.0.16138531'
+      - name: Build the OpenSSL 3.5.10 host interoperability fixture
+        run: bash scripts/openssl-host.sh
+      - name: Test this client with the OpenSSL 3.5 backend
+        run: |
+          export LD_LIBRARY_PATH="$PWD/.cache/openssl-host/lib:${LD_LIBRARY_PATH:-}"
+          export GO_OPENSSL_VERSION_OVERRIDE=3
+          python scripts/build.py test --minor '${{ matrix.minor }}'
+      - name: Build and audit both Android ABIs
+        run: python scripts/build.py build --minor '${{ matrix.minor }}' --output artifacts
+      - name: Build and audit the base parser/version-probe support
+        if: matrix.minor == needs.matrix.outputs.support
+        run: python scripts/build.py build --minor '${{ matrix.minor }}' --support --output artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kubernetes-${{ matrix.id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [matrix, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: kubernetes-*
+          path: artifacts
+          merge-multiple: true
+      - name: Publish the complete matrix and update the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish.py artifacts
