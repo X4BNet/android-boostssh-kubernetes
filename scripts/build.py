@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -61,7 +62,13 @@ def environment():
         kind = 'Windows' if os.name == 'nt' else 'Linux'
         archive = ROOT / ('.cache/microsoft-go/toolchain.zip' if os.name == 'nt' else '.cache/microsoft-go/toolchain.tar.gz')
         archive.parent.mkdir(parents=True, exist_ok=True)
-        if not archive.is_file(): urllib.request.urlretrieve(LOCK['go'+kind+'Url'], archive)
+        if not archive.is_file():
+            # The host test's OpenSSL has a private prefix. Retain OS trust roots
+            # when Python's _ssl extension loads that same library through LD_LIBRARY_PATH.
+            ca = os.environ.get('SSL_CERT_FILE') or ('/etc/ssl/certs/ca-certificates.crt' if Path('/etc/ssl/certs/ca-certificates.crt').is_file() else None)
+            context = ssl.create_default_context(cafile=ca)
+            with urllib.request.urlopen(LOCK['go'+kind+'Url'],context=context,timeout=180) as source,archive.open('wb') as output:
+                shutil.copyfileobj(source,output)
         if sha256(archive) != LOCK['go'+kind+'Sha256']: raise RuntimeError('Microsoft Go checksum mismatch')
         if os.name == 'nt':
             with ZipFile(archive) as source: source.extractall(archive.parent)
