@@ -1,0 +1,49 @@
+version: 2
+
+updates:
+  # Release builds use versions/* locks, not engine/go.mod.
+  # Kubernetes/Helm patches must also update versions.json and the README,
+  # then pass the prepare --update-locks and matrix checks in AGENTS.md.
+  # New Kubernetes/Helm minors are added explicitly as compatibility lanes.
+  - package-ecosystem: gomod
+    directories:
+      - /versions/1.35
+      - /versions/1.36
+      - /versions/1.37
+      - /versions/1.38
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "03:00"
+      timezone: Australia/Sydney
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: "k8s.io/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "helm.sh/helm/v4"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Updated deliberately together with toolchain.json.
+      - dependency-name: "golang.org/x/mobile"
+    groups:
+      kubernetes-helm-patches:
+        patterns: ["k8s.io/*", "helm.sh/helm/v4"]
+        update-types: [patch]
+      go-patches:
+        patterns: ["*"]
+        update-types: [patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "03:00"
+      timezone: Australia/Sydney
+
+  - package-ecosystem: docker
+    directory: /engine/testdata/git-fixture
+    schedule:
+      interval: weekly
+      day: friday
+      time: "03:00"
+      timezone: Australia/Sydney
