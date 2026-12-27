@@ -1,5 +1,17 @@
 # BoostSSH Kubernetes engine builds
 
+## License
+
+The original BoostSSH engine code and build tooling in this repository are
+licensed under the [GNU General Public License, version 3 or later](LICENSE)
+(`GPL-3.0-or-later`). This also covers the original engine source at the
+BoostSSH Android release pin `68eff8a3df7a2cea54870711f8eee4133fde110a`.
+Third-party code, compatibility patches to upstream modules and dependencies
+retain their respective licenses. See the notices included with each build.
+This license covers the engine repository only.
+
+## Android builds
+
 Builds the native Kubernetes/Helm clients used by BoostSSH's on-demand Android
 features. Engines use Microsoft Go's OpenSSL backend and the **single shared
 OpenSSL 3.5 library in the base app**, `libcrypto_boostssh.so`. Engine archives
